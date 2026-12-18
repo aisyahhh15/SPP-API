@@ -1,0 +1,256 @@
+{
+  "info": {
+    "_postman_id": "a57901d0-0641-4a3e-a213-7ac7c0c24d46",
+    "name": "SPP API — Phases 1–5",
+    "description": "Postman collection for the implemented SPP API foundation, authentication, dashboard, master data, invoices, payments, transaction history, arrears, and payment reports. Set baseUrl, username, password, and sample IDs in collection variables. No demo login account is included in the seed database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "username", "value": "bendahara", "type": "string" },
+    { "key": "password", "value": "", "type": "string" },
+    { "key": "page", "value": "1", "type": "string" },
+    { "key": "pageSize", "value": "20", "type": "string" },
+    { "key": "month", "value": "10", "type": "string" },
+    { "key": "year", "value": "2026", "type": "string" },
+    { "key": "schoolYear", "value": "2026/2027", "type": "string" },
+    { "key": "classId", "value": "class-x-a", "type": "string" },
+    { "key": "studentId", "value": "student-002", "type": "string" },
+    { "key": "tariffId", "value": "tariff-2026", "type": "string" },
+    { "key": "invoiceId", "value": "inv-002", "type": "string" },
+    { "key": "transactionId", "value": "TRX-261001", "type": "string" },
+    { "key": "paymentAmount", "value": "250000", "type": "string" },
+    { "key": "from", "value": "2026-10-01", "type": "string" },
+    { "key": "to", "value": "2026-10-31", "type": "string" },
+    { "key": "search", "value": "Alya", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Check API and database readiness",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "description": "Public readiness endpoint. Returns 503 when the database is unavailable.",
+            "auth": { "type": "noauth" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  try {",
+                  "    const payload = pm.response.json();",
+                  "    if (payload.success && payload.data && payload.data.accessToken) {",
+                  "      pm.collectionVariables.set('accessToken', payload.data.accessToken);",
+                  "    }",
+                  "  } catch (_error) {",
+                  "    // Leave the token variable unchanged if the response is not JSON.",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Set the username and password collection variables first. Login succeeds only after an administrator provisions an account with a valid scrypt password hash.",
+            "auth": { "type": "noauth" }
+          }
+        },
+        {
+          "name": "Current user",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Logout (client token discard)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  pm.collectionVariables.unset('accessToken');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Dashboard for selected month",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard?month={{month}}&year={{year}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Classes",
+      "item": [
+        { "name": "List classes", "request": { "method": "GET", "url": "{{baseUrl}}/classes?page={{page}}&pageSize={{pageSize}}" } },
+        {
+          "name": "Create class",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"X-B\",\n  \"homeroomTeacher\": \"Ustazah Contoh\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/classes"
+          }
+        },
+        { "name": "Get class", "request": { "method": "GET", "url": "{{baseUrl}}/classes/{{classId}}" } },
+        {
+          "name": "Update class",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"X-A\",\n  \"homeroomTeacher\": \"Ustazah Rahma\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/classes/{{classId}}"
+          }
+        },
+        { "name": "Delete class (blocked while students remain)", "request": { "method": "DELETE", "url": "{{baseUrl}}/classes/{{classId}}" } }
+      ]
+    },
+    {
+      "name": "Students",
+      "item": [
+        { "name": "List and filter students", "request": { "method": "GET", "url": "{{baseUrl}}/students?search={{search}}&classId={{classId}}&status=Aktif&page={{page}}&pageSize={{pageSize}}" } },
+        {
+          "name": "Create student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nis\": \"26007\",\n  \"name\": \"Siswa Contoh\",\n  \"classId\": \"{{classId}}\",\n  \"parentWhatsapp\": \"6281200000199\",\n  \"status\": \"Aktif\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/students"
+          }
+        },
+        { "name": "Get student", "request": { "method": "GET", "url": "{{baseUrl}}/students/{{studentId}}" } },
+        {
+          "name": "Update student",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nis\": \"26002\",\n  \"name\": \"Faris Ramadhan\",\n  \"classId\": \"{{classId}}\",\n  \"parentWhatsapp\": \"6281200000102\",\n  \"status\": \"Aktif\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/students/{{studentId}}"
+          }
+        },
+        { "name": "Delete student (blocked when invoices or message logs reference it)", "request": { "method": "DELETE", "url": "{{baseUrl}}/students/{{studentId}}" } }
+      ]
+    },
+    {
+      "name": "Tariffs",
+      "item": [
+        { "name": "List tariffs", "request": { "method": "GET", "url": "{{baseUrl}}/tariffs?page={{page}}&pageSize={{pageSize}}" } },
+        {
+          "name": "Create tariff",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"schoolYear\": \"2027/2028\",\n  \"amount\": 250000,\n  \"status\": \"Aktif\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/tariffs"
+          }
+        },
+        { "name": "Get tariff", "request": { "method": "GET", "url": "{{baseUrl}}/tariffs/{{tariffId}}" } },
+        {
+          "name": "Update tariff",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"schoolYear\": \"2026/2027\",\n  \"amount\": 250000,\n  \"status\": \"Aktif\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/tariffs/{{tariffId}}"
+          }
+        },
+        { "name": "Delete tariff", "request": { "method": "DELETE", "url": "{{baseUrl}}/tariffs/{{tariffId}}" } }
+      ]
+    },
+    {
+      "name": "Invoices and payments",
+      "item": [
+        { "name": "List invoices", "request": { "method": "GET", "url": "{{baseUrl}}/invoices?month={{month}}&year={{year}}&schoolYear={{schoolYear}}&page={{page}}&pageSize={{pageSize}}" } },
+        {
+          "name": "Generate invoices for a period (conflicts roll back the batch)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"month\": 11,\n  \"year\": 2026,\n  \"schoolYear\": \"2026/2027\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/invoices"
+          }
+        },
+        { "name": "Get invoice", "request": { "method": "GET", "url": "{{baseUrl}}/invoices/{{invoiceId}}" } },
+        {
+          "name": "Record payment (supports partial payment; sample may settle invoice)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"invoiceId\": \"{{invoiceId}}\",\n  \"amount\": {{paymentAmount}},\n  \"date\": \"2026-10-20\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/payments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions, arrears, and reports",
+      "item": [
+        { "name": "List transactions", "request": { "method": "GET", "url": "{{baseUrl}}/transactions?from={{from}}&to={{to}}&classId={{classId}}&status=Berhasil&page={{page}}&pageSize={{pageSize}}" } },
+        { "name": "Transaction receipt detail", "request": { "method": "GET", "url": "{{baseUrl}}/transactions/{{transactionId}}" } },
+        { "name": "Arrears through selected period", "request": { "method": "GET", "url": "{{baseUrl}}/arrears?classId={{classId}}&month={{month}}&year={{year}}&schoolYear={{schoolYear}}&page={{page}}&pageSize={{pageSize}}" } },
+        { "name": "Successful payment report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/payments?from={{from}}&to={{to}}&classId={{classId}}&studentId={{studentId}}&page={{page}}&pageSize={{pageSize}}" } }
+      ]
+    },
+    {
+      "name": "WhatsApp Fonnte",
+      "description": "Provider requests require FONNTE_API_TOKEN on the backend. The send request sends a real message only when explicitly run.",
+      "item": [
+        { "name": "Check Fonnte device status", "request": { "method": "GET", "url": "{{baseUrl}}/wa-provider/status" } },
+        {
+          "name": "Send WhatsApp message via Fonnte",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"templateId\": \"wa-reminder\",\n  \"studentId\": \"{{studentId}}\",\n  \"invoiceId\": \"{{invoiceId}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/wa-messages/send",
+            "description": "Sends a real message to the selected active student's parent number. Fonnte queue acceptance does not mean delivery."
+          }
+        }
+      ]
+    }
+  ]
+}

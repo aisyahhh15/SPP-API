@@ -1,0 +1,20 @@
+{
+  "name": "spp-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend API for Sistem Informasi Pembayaran SPP MA Darul Ihya",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "hash-password": "node scripts/hash-password.js",
+    "check": "node scripts/check-syntax.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "mysql2": "^3.14.1"
+  }
+}
