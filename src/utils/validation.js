@@ -71,12 +71,31 @@ function parsePagination(query) {
   };
 }
 
+function normalizeWhatsappNumber(value, field = 'parentWhatsapp') {
+  if (typeof value !== 'string') fail({ [field]: 'Nomor WhatsApp harus berupa teks' });
+  const trimmed = value.trim();
+  if (!trimmed) fail({ [field]: 'Nomor WhatsApp wajib diisi' });
+  if (!/^[\d+\s()-]+$/.test(trimmed)) {
+    fail({ [field]: 'Nomor WhatsApp hanya boleh berisi angka, awalan +, spasi, atau tanda hubung' });
+  }
+  let normalized = trimmed.replace(/[\s()-]/g, '');
+  if (normalized.startsWith('+')) normalized = normalized.slice(1);
+  if (/^08\d+$/.test(normalized)) {
+    normalized = `62${normalized.slice(1)}`;
+  }
+  if (!/^[1-9]\d{7,18}$/.test(normalized)) {
+    fail({ [field]: 'Gunakan nomor WhatsApp valid (contoh 62812... atau 0812..., 8–19 digit)' });
+  }
+  return normalized;
+}
+
 module.exports = {
   fail,
   readObject,
   stringValue,
   enumValue,
   validateId,
+  normalizeWhatsappNumber,
   queryValue,
   parseIntegerQuery,
   parsePagination,

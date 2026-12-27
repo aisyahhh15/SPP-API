@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node src/server.js",
     "hash-password": "node scripts/hash-password.js",
-    "check": "node scripts/check-syntax.js"
+    "check": "node scripts/check-syntax.js",
+    "test": "node --test",
+    "test:integration": "node scripts/integration-smoke.js"
   },
   "engines": {
     "node": ">=20"

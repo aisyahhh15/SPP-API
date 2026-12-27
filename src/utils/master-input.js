@@ -4,6 +4,7 @@ const {
   stringValue,
   enumValue,
   validateId,
+  normalizeWhatsappNumber,
   queryValue,
   parsePagination,
 } = require('./validation');
@@ -23,7 +24,7 @@ function classInput(body) {
 function studentInput(body) {
   readObject(
     body,
-    ['nis', 'name', 'classId', 'parentWhatsapp', 'status'],
+    ['nis', 'name', 'classId', 'parentWhatsapp', 'status', 'paymentScheme'],
     ['nis', 'name', 'classId', 'parentWhatsapp', 'status'],
   );
   const nis = stringValue(body.nis, 'nis', { maxLength: 20 });
@@ -31,20 +32,25 @@ function studentInput(body) {
   const classId = stringValue(body.classId, 'classId', { maxLength: 64 });
   if (!/^[A-Za-z0-9_-]+$/.test(classId)) fail({ classId: 'Format ID kelas tidak valid' });
 
-  const parentWhatsapp = stringValue(body.parentWhatsapp, 'parentWhatsapp', { maxLength: 20 });
-  if (!/^\+?[1-9]\d{7,18}$/.test(parentWhatsapp)) {
-    fail({ parentWhatsapp: 'Gunakan nomor internasional berisi 8–19 digit' });
-  }
+  const parentWhatsapp = normalizeWhatsappNumber(body.parentWhatsapp, 'parentWhatsapp');
 
   const status = enumValue(body.status, 'status', STUDENT_STATUSES);
-  return { nis, name, classId, parentWhatsapp, status };
+  const paymentScheme = body.paymentScheme === undefined ? 'Reguler'
+    : stringValue(body.paymentScheme, 'paymentScheme', { maxLength: 30 });
+  return { nis, name, classId, parentWhatsapp, status, paymentScheme };
 }
 
 function tariffInput(body) {
-  readObject(body, ['schoolYear', 'amount', 'status'], ['schoolYear', 'amount']);
+  readObject(body, ['schoolYear', 'amount', 'status', 'scheme'], ['schoolYear', 'amount']);
   const schoolYear = stringValue(body.schoolYear, 'schoolYear', { maxLength: 20 });
-  if (!/^\d{4}\/\d{4}$/.test(schoolYear)) {
-    fail({ schoolYear: 'Gunakan format YYYY/YYYY' });
+  const yearMatch = schoolYear.match(/^(\d{4})\/(\d{4})$/);
+  if (!yearMatch) {
+    fail({ schoolYear: 'Gunakan format YYYY/YYYY (contoh: 2026/2027)' });
+  }
+  const startYear = Number(yearMatch[1]);
+  const endYear = Number(yearMatch[2]);
+  if (startYear < 2000 || startYear > 2100 || endYear !== startYear + 1) {
+    fail({ schoolYear: `Tahun akhir harus tepat satu tahun setelah tahun awal (contoh: ${startYear}/${startYear + 1})` });
   }
   if (!Number.isSafeInteger(body.amount) || body.amount < 1) {
     fail({ amount: 'Harus berupa bilangan bulat Rupiah yang lebih dari 0' });
@@ -52,7 +58,8 @@ function tariffInput(body) {
   const status = body.status === undefined
     ? undefined
     : enumValue(body.status, 'status', TARIFF_STATUSES);
-  return { schoolYear, amount: body.amount, status };
+  const scheme = body.scheme === undefined ? 'Reguler' : stringValue(body.scheme, 'scheme', { maxLength: 30 });
+  return { schoolYear, amount: body.amount, status, scheme };
 }
 
 function listPagination(query) {

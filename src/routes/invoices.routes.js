@@ -8,6 +8,7 @@ function createInvoicesRouter(pool) {
   const controller = createInvoicesController(createInvoicesService(createInvoicesRepository(pool), pool));
   router.get('/invoices', controller.list);
   router.post('/invoices', controller.generate);
+  router.post('/invoices/rapel', controller.generateRapel);
   router.get('/invoices/:id', controller.get);
   return router;
 }

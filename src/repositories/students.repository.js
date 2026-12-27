@@ -23,7 +23,7 @@ function createStudentsRepository(pool) {
     async list(filters, limit, offset) {
       const condition = buildFilters(filters);
       const [rows] = await pool.execute(
-        `SELECT s.id, s.nis, s.name, s.class_id AS classId,
+        `SELECT s.id, s.nis, s.name, s.class_id AS classId, s.payment_scheme AS paymentScheme,
                 c.name AS className, s.parent_whatsapp AS parentWhatsapp, s.status
          FROM students AS s
          INNER JOIN classes AS c ON c.id = s.class_id
@@ -46,7 +46,7 @@ function createStudentsRepository(pool) {
 
     async findById(id) {
       const [rows] = await pool.execute(
-        `SELECT s.id, s.nis, s.name, s.class_id AS classId,
+        `SELECT s.id, s.nis, s.name, s.class_id AS classId, s.payment_scheme AS paymentScheme,
                 c.name AS className, s.parent_whatsapp AS parentWhatsapp, s.status
          FROM students AS s
          INNER JOIN classes AS c ON c.id = s.class_id
@@ -63,18 +63,18 @@ function createStudentsRepository(pool) {
 
     async insert(student) {
       await pool.execute(
-        `INSERT INTO students (id, nis, name, class_id, parent_whatsapp, status)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [student.id, student.nis, student.name, student.classId, student.parentWhatsapp, student.status],
+        `INSERT INTO students (id, nis, name, class_id, parent_whatsapp, status, payment_scheme)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [student.id, student.nis, student.name, student.classId, student.parentWhatsapp, student.status, student.paymentScheme],
       );
     },
 
     async update(id, student) {
       const [result] = await pool.execute(
         `UPDATE students
-         SET nis = ?, name = ?, class_id = ?, parent_whatsapp = ?, status = ?
+         SET nis = ?, name = ?, class_id = ?, parent_whatsapp = ?, status = ?, payment_scheme = ?
          WHERE id = ?`,
-        [student.nis, student.name, student.classId, student.parentWhatsapp, student.status, id],
+        [student.nis, student.name, student.classId, student.parentWhatsapp, student.status, student.paymentScheme, id],
       );
       return result.affectedRows;
     },

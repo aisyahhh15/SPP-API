@@ -17,4 +17,13 @@ function createAuthMiddleware(authService) {
   };
 }
 
-module.exports = { createAuthMiddleware };
+function createRoleMiddleware(...allowedRoles) {
+  return function requireRole(req, _res, next) {
+    if (!req.authUser || !allowedRoles.includes(req.authUser.role)) {
+      return next(new HttpError(403, 'Role tidak memiliki izin untuk tindakan ini'));
+    }
+    return next();
+  };
+}
+
+module.exports = { createAuthMiddleware, createRoleMiddleware };

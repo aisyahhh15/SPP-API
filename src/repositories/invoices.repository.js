@@ -64,22 +64,45 @@ function createInvoicesRepository(pool) {
       return rows[0] ?? null;
     },
 
-    async findActiveTariff(connection, schoolYear) {
+    async listActiveTariffs(connection, schoolYear) {
       const [rows] = await connection.execute(
-        `SELECT amount FROM spp_tariffs
+        `SELECT scheme, amount FROM spp_tariffs
          WHERE school_year = ? AND status = ?
-         LIMIT 1 FOR UPDATE`,
+         ORDER BY scheme FOR UPDATE`,
         [schoolYear, 'Aktif'],
+      );
+      return rows;
+    },
+
+    async listActiveStudents(connection) {
+      const [rows] = await connection.execute(
+        'SELECT id, payment_scheme AS paymentScheme FROM students WHERE status = ? ORDER BY id FOR UPDATE',
+        ['Aktif'],
+      );
+      return rows;
+    },
+
+    async existingStudentIds(connection, { month, year, schoolYear }) {
+      const [rows] = await connection.execute(
+        'SELECT student_id AS studentId FROM invoices WHERE month = ? AND year = ? AND school_year = ? FOR UPDATE',
+        [month, year, schoolYear],
+      );
+      return rows.map((row) => row.studentId);
+    },
+
+    async findStudentForUpdate(connection, studentId) {
+      const [rows] = await connection.execute(
+        'SELECT id, payment_scheme AS paymentScheme, status FROM students WHERE id = ? FOR UPDATE', [studentId],
       );
       return rows[0] ?? null;
     },
 
-    async listActiveStudentIds(connection) {
+    async findInvoiceForPeriod(connection, studentId, month, year, schoolYear) {
       const [rows] = await connection.execute(
-        'SELECT id FROM students WHERE status = ? ORDER BY id FOR UPDATE',
-        ['Aktif'],
+        'SELECT id FROM invoices WHERE student_id = ? AND month = ? AND year = ? AND school_year = ? LIMIT 1',
+        [studentId, month, year, schoolYear],
       );
-      return rows.map((row) => row.id);
+      return rows[0] ?? null;
     },
 
     async insertGenerated(connection, invoice) {

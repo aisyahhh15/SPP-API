@@ -7,7 +7,7 @@ function createTariffsRepository(pool) {
 
     async list(limit, offset) {
       const [rows] = await pool.execute(
-        `SELECT id, school_year AS schoolYear, amount, status
+        `SELECT id, school_year AS schoolYear, amount, status, scheme
          FROM spp_tariffs
          ORDER BY school_year DESC, id ASC
          LIMIT ? OFFSET ?`,
@@ -18,7 +18,7 @@ function createTariffsRepository(pool) {
 
     async findById(id) {
       const [rows] = await pool.execute(
-        'SELECT id, school_year AS schoolYear, amount, status FROM spp_tariffs WHERE id = ?',
+        'SELECT id, school_year AS schoolYear, amount, status, scheme FROM spp_tariffs WHERE id = ?',
         [id],
       );
       return rows[0] ?? null;
@@ -26,15 +26,15 @@ function createTariffsRepository(pool) {
 
     async insert(tariff) {
       await pool.execute(
-        'INSERT INTO spp_tariffs (id, school_year, amount, status) VALUES (?, ?, ?, ?)',
-        [tariff.id, tariff.schoolYear, tariff.amount, tariff.status],
+        'INSERT INTO spp_tariffs (id, school_year, amount, status, scheme) VALUES (?, ?, ?, ?, ?)',
+        [tariff.id, tariff.schoolYear, tariff.amount, tariff.status, tariff.scheme],
       );
     },
 
     async update(id, tariff) {
       const [result] = await pool.execute(
-        'UPDATE spp_tariffs SET school_year = ?, amount = ?, status = ? WHERE id = ?',
-        [tariff.schoolYear, tariff.amount, tariff.status, id],
+        'UPDATE spp_tariffs SET school_year = ?, amount = ?, status = ?, scheme = ? WHERE id = ?',
+        [tariff.schoolYear, tariff.amount, tariff.status, tariff.scheme, id],
       );
       return result.affectedRows;
     },

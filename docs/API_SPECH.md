@@ -7,19 +7,21 @@ Draft contract; all protected endpoints use `Authorization: Bearer <JWT>`. JSON 
 
 ## Health and authentication
 `GET /health` public: `{"success":true,"message":"Healthy","data":{"service":"spp-api","database":"ok"},"meta":{}}` (503 if DB unavailable).
-`POST /auth/login` public `{ "username":"bendahara","password":"<secret>" }` -> 200 `{ "success":true,"message":"Login berhasil","data":{"accessToken":"<jwt>","tokenType":"Bearer","expiresIn":3600,"user":{"id":1,"username":"bendahara","displayName":"Admin Demo"}},"meta":{} }`.
+`POST /auth/login` public `{ "username":"bendahara","password":"<secret>" }` -> 200 with `data.user.role` (`admin` or `tu`).
 `GET /auth/me` protected returns user; `POST /auth/logout` protected returns success (JWT expiry/client discard; server revocation only if approved).
 
 ## Dashboard and master CRUD
 `GET /dashboard?month=10&year=2026` returns `{period:{month:10,year:2026},totalStudents:6,collectedAmount:750000,paidInvoices:3,unpaidInvoices:3,arrearsAmount:1000000,monthlyCollections:[{month:9,amount:250000},{month:10,amount:750000}],recentTransactions:[]}`. Arrears includes remaining balances for invoices in the school year(s) associated with the selected month/year.
 
 Classes: `GET/POST /classes`; `GET/PUT/DELETE /classes/:id`. Example create `{name":"X-A","homeroomTeacher":"Ustazah Rahma"}`; response class includes studentCount.
-Students: `GET/POST /students?search=Alya&classId=class-x-a&status=Aktif&page=1`; `GET/PUT/DELETE /students/:id`. Create `{nis":"26001","name":"Alya Nurfadila","classId":"class-x-a","parentWhatsapp":"6281200000101","status":"Aktif"}`.
-Tariffs: `GET/POST /tariffs`; `GET/PUT/DELETE /tariffs/:id`; body `{schoolYear":"2026/2027","amount":250000,"status":"Aktif"}`. Do not rewrite invoice snapshots.
+Students: `GET/POST /students?search=Alya&classId=class-x-a&status=Aktif&page=1`; `GET/PUT/DELETE /students/:id`. Create fields include `paymentScheme` (`Reguler`, `Bantuan Yatim`, `Beasiswa PIP`); omitted values default to `Reguler`.
+Tariffs: `GET/POST /tariffs`; `GET/PUT/DELETE /tariffs/:id`; body includes `{schoolYear":"2026/2027","scheme":"Reguler","amount":250000,"status":"Aktif"}`. Unique tariff identity is `(school_year, scheme)`. Do not rewrite invoice snapshots.
 
 ## Invoices and payments
 `GET/POST /invoices?month=10&year=2026&schoolYear=2026%2F2027`; create period `{month":10,"year":2026,"schoolYear":"2026/2027"}`; duplicate student-period conflicts return 409. `GET /invoices/:id`.
-`POST /payments` body `{ "invoiceId":"inv-002","amount":250000,"date":"2026-10-20" }`; partial payments are allowed, overpayment is rejected, and the service transaction locks the invoice, validates the remaining balance, inserts the transaction, and updates invoice status atomically. 201 example: `{ "success":true,"message":"Pembayaran berhasil dicatat","data":{"id":"TRX-261007","invoiceId":"inv-002","studentId":"student-002","amount":250000,"date":"2026-10-20","status":"Berhasil","invoiceStatus":"paid"},"meta":{} }`. Existing seed transaction examples: TRX-261001/002/003 (Oct) and TRX-260904 (Sep), each Rp250000.
+`POST /payments` body `{ "invoiceId":"inv-002","amount":250000,"date":"2026-10-20","method":"Tunai" }`; partial payments are allowed, overpayment is rejected, and the service transaction locks the invoice, validates remaining balance, inserts the transaction, and updates invoice status atomically.
+`POST /payments/batch` body `{ "payments":[{"invoiceId":"inv-002","amount":100000},{"invoiceId":"inv-003","amount":100000}],"date":"2026-10-20","method":"Transfer Bank" }` processes one student's selected invoices atomically. If any item fails validation, all items roll back.
+`POST /invoices/rapel` body `{ "studentId":"student-002","periods":[{"month":9,"year":2026},{"month":10,"year":2026}] }` creates only missing periods for that student, using the active tariff matching the student's scheme.
 
 ## History, arrears, reports
 `GET /transactions?from=2026-10-01&to=2026-10-31&classId=class-x-a&status=Berhasil`; `GET /transactions/:id` returns receipt detail with student/class/invoice period and invoice balance.
@@ -29,3 +31,8 @@ Tariffs: `GET/POST /tariffs`; `GET/PUT/DELETE /tariffs/:id`; body `{schoolYear":
 ## WhatsApp simulation and settings
 `GET/POST /wa-templates`, `PUT/DELETE /wa-templates/:id`; `GET /wa-messages`; `POST /wa-messages/simulate` records a simulation and never calls a provider. `GET /wa-provider/status` checks the configured provider device without returning credentials. User-approved provider endpoint: `POST /wa-messages/send` with `{templateId":"wa-reminder","studentId":"student-002","invoiceId":"inv-002"}` sends the rendered message to that active student's parent number through Fonnte. Fonnte's accepted response means the request is queued, not delivered; log status is `Antrean (Fonnte)`. Fonnte credentials come only from `FONNTE_API_TOKEN` in the server environment.
 `GET /settings` omits secrets; `PUT /settings` accepts allowlisted non-secret options only. Example errors always use envelope, e.g. `{"success":false,"message":"Validasi gagal","data":null,"meta":{"fieldErrors":{"amount":"Harus lebih dari 0"}}}`.
+
+## Roles, users, and application settings
+Role values are `admin` (Bendahara) and `tu` (Tata Usaha). Student, billing, history, reports, and dashboard operations require authentication. Class/tariff administration, WhatsApp administration, settings, and user management require `admin`.
+`GET/PUT /settings` reads and updates allowlisted application profile values (`name`, `email`, `defaultPaymentMethod`) in `app_settings`.
+`GET/POST /users`, `PUT/DELETE /users/:id` are admin-only. Create body `{ "username":"petugas-tu","password":"<8+ characters>","displayName":"Petugas TU","role":"tu" }`. Passwords are stored as scrypt hashes. The API never returns password hashes. The active final admin and the currently authenticated account cannot be deleted/demoted.

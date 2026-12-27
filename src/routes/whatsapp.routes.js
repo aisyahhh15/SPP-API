@@ -4,7 +4,7 @@ const { createFonnteProvider } = require('../services/fonnte-provider');
 const { createWhatsAppService } = require('../services/whatsapp.service');
 const { createWhatsAppController } = require('../controllers/whatsapp.controller');
 
-function createWhatsAppRouter(pool, requireAuth, fonnteConfig) {
+function createWhatsAppRouter(pool, requireAuth, requireAdmin, fonnteConfig) {
   const router = express.Router();
   const service = createWhatsAppService(
     createWhatsAppRepository(pool),
@@ -12,7 +12,8 @@ function createWhatsAppRouter(pool, requireAuth, fonnteConfig) {
     fonnteConfig,
   );
   const controller = createWhatsAppController(service);
-  router.use(['/wa-templates', '/wa-messages', '/wa-provider'], requireAuth);
+  router.post('/wa-provider/status-webhook', controller.providerStatusWebhook);
+  router.use(['/wa-templates', '/wa-messages', '/wa-provider'], requireAuth, requireAdmin);
 
   router.get('/wa-templates', controller.listTemplates);
   router.post('/wa-templates', controller.createTemplate);

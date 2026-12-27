@@ -53,6 +53,17 @@ function createWhatsAppRepository(pool) {
         `SELECT m.id, m.template_id AS templateId, wt.name AS templateName,
                 m.student_id AS studentId, s.name AS studentName,
                 m.recipient, m.body, m.status, m.simulated_at AS simulatedAt,
+                m.provider_request_id AS providerRequestId,
+                m.provider_message_id AS providerMessageId,
+                m.provider_message_ids AS providerMessageIds,
+                m.provider_api_status AS providerApiStatus,
+                m.provider_process AS providerProcess,
+                m.provider_detail AS providerDetail,
+                m.provider_reason AS providerReason,
+                m.provider_delivery_status AS providerDeliveryStatus,
+                m.provider_delivery_state AS providerDeliveryState,
+                m.provider_state_id AS providerStateId,
+                m.status_updated_at AS statusUpdatedAt,
                 m.created_at AS createdAt
          FROM wa_messages AS m
          LEFT JOIN wa_templates AS wt ON wt.id = m.template_id
@@ -66,8 +77,18 @@ function createWhatsAppRepository(pool) {
 
     async findStudent(id) {
       const [rows] = await pool.execute(
-        `SELECT id, name, parent_whatsapp AS parentWhatsapp, status
+        `SELECT id, nis, name, parent_whatsapp AS parentWhatsapp, status
          FROM students WHERE id = ? LIMIT 1`,
+        [id],
+      );
+      return rows[0] ?? null;
+    },
+
+    async findTransaction(id) {
+      const [rows] = await pool.execute(
+        `SELECT id, invoice_id AS invoiceId, student_id AS studentId,
+                amount, transaction_date AS date, status, method
+         FROM transactions WHERE id = ? LIMIT 1`,
         [id],
       );
       return rows[0] ?? null;
@@ -113,8 +134,73 @@ function createWhatsAppRepository(pool) {
       return result.insertId;
     },
 
+    async recordProviderResponse(id, result) {
+      await pool.execute(
+        `UPDATE wa_messages
+         SET status = ?, provider_api_status = ?, provider_request_id = ?,
+             provider_message_id = ?, provider_message_ids = ?, provider_process = ?,
+             provider_detail = ?, provider_reason = ?, status_updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [result.status, result.apiStatus, result.requestId, result.messageIds?.[0] || null,
+          JSON.stringify(result.messageIds || []), result.process, result.detail, result.reason, id],
+      );
+    },
+
+    async recordProviderFailure(id, result) {
+      await pool.execute(
+        `UPDATE wa_messages
+         SET status = ?, provider_api_status = 'false', provider_request_id = ?,
+             provider_detail = ?, provider_reason = ?, status_updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [result.status, result.requestId, result.detail, result.reason, id],
+      );
+    },
+
+    async insertProviderStatusEvent(event) {
+      const [result] = await pool.execute(
+        `INSERT IGNORE INTO wa_message_status_events
+           (event_hash, provider_message_id, provider_state_id, provider_status, provider_state)
+         VALUES (?, ?, ?, ?, ?)`,
+        [event.eventHash, event.providerMessageId, event.providerStateId, event.providerStatus, event.providerState],
+      );
+      return result.affectedRows > 0;
+    },
+
+    async listProviderStatusEvents(providerMessageId) {
+      const [rows] = await pool.execute(
+        `SELECT provider_message_id AS providerMessageId,
+                provider_state_id AS providerStateId,
+                provider_status AS providerStatus,
+                provider_state AS providerState
+         FROM wa_message_status_events
+         WHERE provider_message_id = ?
+         ORDER BY received_at ASC, event_id ASC`,
+        [providerMessageId],
+      );
+      return rows;
+    },
+
+    async applyProviderStatusEvent(event, normalizedStatus) {
+      const [result] = await pool.execute(
+        `UPDATE wa_messages
+         SET status = COALESCE(?, status),
+             provider_delivery_status = COALESCE(?, provider_delivery_status),
+             provider_delivery_state = COALESCE(?, provider_delivery_state),
+             provider_state_id = COALESCE(?, provider_state_id),
+             status_updated_at = IF(? IS NULL, status_updated_at, CURRENT_TIMESTAMP)
+         WHERE (? IS NOT NULL AND provider_message_id = ?)
+            OR (? IS NOT NULL AND provider_state_id = ?)`,
+        [normalizedStatus, event.providerStatus, event.providerState, event.providerStateId, normalizedStatus,
+          event.providerMessageId, event.providerMessageId, event.providerStateId, event.providerStateId],
+      );
+      return result.affectedRows;
+    },
+
     async updateMessageStatus(id, status) {
-      await pool.execute('UPDATE wa_messages SET status = ? WHERE id = ?', [status, id]);
+      await pool.execute(
+        'UPDATE wa_messages SET status = ?, status_updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        [status, id],
+      );
     },
   };
 }

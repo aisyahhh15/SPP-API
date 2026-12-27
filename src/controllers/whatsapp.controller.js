@@ -45,7 +45,12 @@ function createWhatsAppController(service) {
     send: async (req, res) => successResponse(res, {
       status: 201,
       message: 'Permintaan pesan diterima Fonnte',
-      data: await service.send(messageInput(req.body)),
+      data: await service.send(messageInput(req.body, { requireConfirmation: true })),
+    }),
+
+    providerStatusWebhook: async (req, res) => successResponse(res, {
+      message: 'Status pesan Fonnte diterima',
+      data: await service.providerStatusWebhook(req.body),
     }),
 
     providerStatus: async (_req, res) => successResponse(res, {

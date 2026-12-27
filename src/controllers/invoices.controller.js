@@ -1,5 +1,5 @@
 const { successResponse } = require('../utils/responses');
-const { validatePeriod, parseInvoiceListQuery, validateInvoiceId } = require('../utils/invoice-input');
+const { validatePeriod, validateRapel, parseInvoiceListQuery, validateInvoiceId } = require('../utils/invoice-input');
 
 function createInvoicesController(service) {
   return {
@@ -20,6 +20,11 @@ function createInvoicesController(service) {
       status: 201,
       message: 'Tagihan periode berhasil dibuat',
       data: await service.generatePeriod(validatePeriod(req.body)),
+    }),
+    generateRapel: async (req, res) => successResponse(res, {
+      status: 201,
+      message: 'Tagihan rapel diproses',
+      data: await service.generateRapel(validateRapel(req.body)),
     }),
   };
 }

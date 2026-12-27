@@ -10,6 +10,7 @@ function mapStudent(row) {
     className: row.className,
     parentWhatsapp: row.parentWhatsapp,
     status: row.status,
+    paymentScheme: row.paymentScheme || 'Reguler',
   };
 }
 
@@ -40,14 +41,32 @@ function createStudentsService(repository) {
     async create(input) {
       await this.ensureClass(input.classId);
       const id = createId('student');
-      await repository.insert({ id, ...input });
+      try {
+        await repository.insert({ id, ...input });
+      } catch (error) {
+        if (error?.code === 'ER_DUP_ENTRY') {
+          throw new HttpError(409, 'NIS tersebut sudah digunakan oleh siswa lain', {
+            fieldErrors: { nis: 'NIS sudah digunakan' },
+          });
+        }
+        throw error;
+      }
       return this.get(id);
     },
 
     async update(id, input) {
       if (!await repository.findById(id)) throw new HttpError(404, 'Siswa tidak ditemukan');
       await this.ensureClass(input.classId);
-      await repository.update(id, input);
+      try {
+        await repository.update(id, input);
+      } catch (error) {
+        if (error?.code === 'ER_DUP_ENTRY') {
+          throw new HttpError(409, 'NIS tersebut sudah digunakan oleh siswa lain', {
+            fieldErrors: { nis: 'NIS sudah digunakan' },
+          });
+        }
+        throw error;
+      }
       return this.get(id);
     },
 

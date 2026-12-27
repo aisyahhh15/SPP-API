@@ -6,7 +6,7 @@ function mapTariff(row) {
   if (!Number.isSafeInteger(amount)) {
     throw new Error('Database returned an unsafe tariff amount');
   }
-  return { id: row.id, schoolYear: row.schoolYear, amount, status: row.status };
+  return { id: row.id, schoolYear: row.schoolYear, amount, status: row.status, scheme: row.scheme || 'Reguler' };
 }
 
 function createTariffsService(repository) {
@@ -27,17 +27,35 @@ function createTariffsService(repository) {
 
     async create(input) {
       const id = createId('tariff');
-      await repository.insert({ ...input, id, status: input.status ?? 'Aktif' });
+      try {
+        await repository.insert({ ...input, id, status: input.status ?? 'Aktif' });
+      } catch (error) {
+        if (error?.code === 'ER_DUP_ENTRY') {
+          throw new HttpError(409, `Tarif skema ${input.scheme || 'Reguler'} untuk tahun ajaran ${input.schoolYear} sudah tersedia`, {
+            fieldErrors: { schoolYear: 'Kombinasi tahun ajaran dan skema sudah digunakan' },
+          });
+        }
+        throw error;
+      }
       return this.get(id);
     },
 
     async update(id, input) {
       const current = await repository.findById(id);
       if (!current) throw new HttpError(404, 'Tarif tidak ditemukan');
-      await repository.update(id, {
-        ...input,
-        status: input.status ?? current.status,
-      });
+      try {
+        await repository.update(id, {
+          ...input,
+          status: input.status ?? current.status,
+        });
+      } catch (error) {
+        if (error?.code === 'ER_DUP_ENTRY') {
+          throw new HttpError(409, `Tarif skema ${input.scheme || 'Reguler'} untuk tahun ajaran ${input.schoolYear} sudah tersedia`, {
+            fieldErrors: { schoolYear: 'Kombinasi tahun ajaran dan skema sudah digunakan' },
+          });
+        }
+        throw error;
+      }
       return this.get(id);
     },
 

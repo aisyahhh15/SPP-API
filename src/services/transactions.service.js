@@ -16,6 +16,7 @@ function transactionDate(value) {
 function mapTransaction(row) {
   return {
     id: row.id,
+    transactionNumber: row.transactionNumber,
     invoiceId: row.invoiceId,
     studentId: row.studentId,
     date: transactionDate(row.date),
@@ -28,6 +29,7 @@ function mapTransaction(row) {
     schoolYear: row.schoolYear,
     amount: safeInteger(row.amount, 'transaction amount'),
     status: row.status,
+    method: row.method || 'Tunai',
   };
 }
 

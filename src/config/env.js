@@ -1,7 +1,7 @@
 const path = require('node:path');
 const dotenv = require('dotenv');
 
-dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 function requiredString(name) {
   const value = process.env[name];
@@ -31,6 +31,24 @@ function boundedInteger(name, fallback, minimum, maximum) {
   return value;
 }
 
+function corsOrigins(nodeEnv) {
+  const configured = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const origins = configured.length
+    ? configured
+    : nodeEnv === 'production' ? [] : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+  for (const origin of origins) {
+    let parsed;
+    try { parsed = new URL(origin); } catch { throw new Error('CORS_ORIGINS must contain comma-separated origin URLs'); }
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) {
+      throw new Error('CORS_ORIGINS entries must be exact HTTP or HTTPS origins without a path');
+    }
+  }
+  return Object.freeze([...new Set(origins)]);
+}
+
 function loadConfig() {
   const nodeEnv = process.env.NODE_ENV || 'development';
   if (!['development', 'test', 'production'].includes(nodeEnv)) {
@@ -47,15 +65,21 @@ function loadConfig() {
   if (fonnteToken && (fonnteToken.length > 1024 || /[\r\n\u0000]/.test(fonnteToken))) {
     throw new Error('FONNTE_API_TOKEN is invalid');
   }
+  const fonnteWebhookSecret = process.env.FONNTE_WEBHOOK_SECRET?.trim() || null;
+  if (fonnteWebhookSecret && (Buffer.byteLength(fonnteWebhookSecret, 'utf8') < 32
+    || fonnteWebhookSecret.length > 256 || /[\r\n\u0000]/.test(fonnteWebhookSecret))) {
+    throw new Error('FONNTE_WEBHOOK_SECRET must contain 32-256 safe characters');
+  }
 
   return Object.freeze({
     nodeEnv,
     port: boundedInteger('PORT', 3000, 1, 65535),
+    corsOrigins: corsOrigins(nodeEnv),
     jwt: Object.freeze({
       secret: jwtSecret,
       expiresInSeconds: boundedInteger('JWT_EXPIRES_IN_SECONDS', 3600, 60, 86400),
     }),
-    fonnte: Object.freeze({ apiToken: fonnteToken }),
+    fonnte: Object.freeze({ apiToken: fonnteToken, webhookSecret: fonnteWebhookSecret }),
     database: Object.freeze({
       host: requiredString('DB_HOST'),
       port: boundedInteger('DB_PORT', 3306, 1, 65535),

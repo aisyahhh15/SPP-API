@@ -29,8 +29,9 @@ function buildTransactionFilters(filters, { successfulOnly = false } = {}) {
 }
 
 const transactionSelect = `
-  SELECT t.id, t.invoice_id AS invoiceId, t.student_id AS studentId,
-         t.amount, t.transaction_date AS date, t.status,
+  SELECT t.id, t.transaction_number AS transactionNumber,
+         t.invoice_id AS invoiceId, t.student_id AS studentId,
+         t.amount, t.transaction_date AS date, t.status, t.method,
          s.nis AS studentNis, s.name AS studentName,
          s.class_id AS classId, c.name AS className,
          i.month, i.year, i.school_year AS schoolYear
@@ -66,8 +67,9 @@ function createTransactionsRepository(pool) {
 
     async findById(id) {
       const [rows] = await pool.execute(
-        `SELECT t.id, t.invoice_id AS invoiceId, t.student_id AS studentId,
-                t.amount, t.transaction_date AS date, t.status,
+        `SELECT t.id, t.transaction_number AS transactionNumber,
+                t.invoice_id AS invoiceId, t.student_id AS studentId,
+                t.amount, t.transaction_date AS date, t.status, t.method,
                 s.nis AS studentNis, s.name AS studentName,
                 s.class_id AS classId, c.name AS className,
                 i.month, i.year, i.school_year AS schoolYear,
