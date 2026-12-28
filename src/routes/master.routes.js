@@ -7,10 +7,9 @@ const { createStudentImportCandidatesRouter } = require('./student-import-candid
 function createMasterRouter(pool, requireAuth, requireAdmin) {
   const router = express.Router();
   router.use(['/classes', '/students', '/tariffs', '/student-import-candidates'], requireAuth);
-  router.use(['/classes', '/tariffs'], requireAdmin);
-  router.use(createClassesRouter(pool));
+  router.use(createClassesRouter(pool, requireAdmin));
   router.use(createStudentsRouter(pool));
-  router.use(createTariffsRouter(pool));
+  router.use(createTariffsRouter(pool, requireAdmin));
   router.use(createStudentImportCandidatesRouter(pool));
   return router;
 }
