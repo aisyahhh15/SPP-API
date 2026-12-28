@@ -116,7 +116,10 @@ async function main() {
     assert(tuLogin.status === 200 && tuLogin.data.user.role === 'tu', 'TU login');
     const tuToken = tuLogin.data.accessToken;
     assert((await call('GET', '/students', undefined, tuToken)).status === 200, 'TU can read students');
-    assert((await call('GET', '/classes', undefined, tuToken)).status === 403, 'TU cannot access class administration');
+    assert((await call('GET', '/classes', undefined, tuToken)).status === 200, 'TU can read classes');
+    assert((await call('GET', '/tariffs', undefined, tuToken)).status === 200, 'TU can read tariffs');
+    assert((await call('POST', '/classes', { name: `${prefix}-TU-FORBIDDEN`, homeroomTeacher: 'Test Teacher' }, tuToken)).status === 403, 'TU cannot create classes');
+    assert((await call('POST', '/tariffs', { schoolYear: '2098/2099', amount: 1000, scheme: 'TU-FORBIDDEN', status: 'Aktif' }, tuToken)).status === 403, 'TU cannot create tariffs');
     assert((await call('GET', '/settings', undefined, tuToken)).status === 403, 'TU cannot access settings');
     result = await call('PUT', `/users/${tuId}`, { username: tuUsername, displayName: 'Integration Test TU Updated', role: 'tu', password: tuPassword + 'x' }, adminToken);
     assert(result.status === 200 && result.data.displayName.endsWith('Updated'), 'update account and hash new password');
