@@ -237,7 +237,7 @@
     },
     {
       "name": "WhatsApp Fonnte",
-      "description": "Provider requests require FONNTE_API_TOKEN on the backend. The send request sends a real message only when explicitly run.",
+      "description": "Provider requests require FONNTE_TOKEN on the backend. The send request sends a real message only when explicitly run.",
       "item": [
         { "name": "Check Fonnte device status", "request": { "method": "GET", "url": "{{baseUrl}}/wa-provider/status" } },
         {

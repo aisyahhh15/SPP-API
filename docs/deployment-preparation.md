@@ -36,7 +36,7 @@ Set these variables on the API service:
 | `DB_POOL_LIMIT` | Start at 10; observe active connections and queueing before changing |
 | `JWT_SECRET` | New randomly generated secret with at least 32 bytes; keep server-side only |
 | `JWT_EXPIRES_IN_SECONDS` | `3600`, unless the operator session policy is deliberately changed |
-| `FONNTE_API_TOKEN` | Existing value entered only in Railway's secret variables; never copy it to Vercel |
+| `FONNTE_TOKEN` | Existing value entered only in Railway's secret variables; never copy it to Vercel |
 | `FONNTE_WEBHOOK_SECRET` | Existing webhook secret, server-side only |
 | `PAYMENT_PROOF_STORAGE_DIR` | `/app/storage/payment-proofs` when a persistent Railway volume is mounted at `/app/storage` |
 
