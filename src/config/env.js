@@ -60,10 +60,10 @@ function loadConfig() {
     throw new Error('JWT_SECRET must contain at least 32 bytes');
   }
 
-  const rawFonnteToken = process.env.FONNTE_API_TOKEN;
-  const fonnteToken = rawFonnteToken?.trim() || null;
+  // FONNTE_API_TOKEN is the earlier name, still read so existing .env files keep working.
+  const fonnteToken = process.env.FONNTE_TOKEN?.trim() || process.env.FONNTE_API_TOKEN?.trim() || null;
   if (fonnteToken && (fonnteToken.length > 1024 || /[\r\n\u0000]/.test(fonnteToken))) {
-    throw new Error('FONNTE_API_TOKEN is invalid');
+    throw new Error('FONNTE_TOKEN is invalid');
   }
   const fonnteWebhookSecret = process.env.FONNTE_WEBHOOK_SECRET?.trim() || null;
   if (fonnteWebhookSecret && (Buffer.byteLength(fonnteWebhookSecret, 'utf8') < 32

@@ -1,6 +1,6 @@
 # Fonnte Provider Integration
 
-The user authorized the Fonnte integration on 2026-12-11. The device token is loaded from `FONNTE_API_TOKEN` in the local `.env`; `.env` is ignored by Git. The example environment file keeps this value blank. The token is never returned by an endpoint or included in logs.
+The user authorized the Fonnte integration on 2026-12-11. The device token is loaded from `FONNTE_TOKEN` in the local `.env`; `.env` is ignored by Git. The example environment file keeps this value blank. The token is never returned by an endpoint or included in logs.
 
 ## Endpoints
 
