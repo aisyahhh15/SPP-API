@@ -56,6 +56,9 @@ function loadConfig() {
       expiresInSeconds: boundedInteger('JWT_EXPIRES_IN_SECONDS', 3600, 60, 86400),
     }),
     fonnte: Object.freeze({ apiToken: fonnteToken }),
+    passwordReset: Object.freeze({
+      otpSecret: process.env.PASSWORD_RESET_OTP_SECRET?.trim() || null,
+    }),
     database: Object.freeze({
       host: requiredString('DB_HOST'),
       port: boundedInteger('DB_PORT', 3306, 1, 65535),
