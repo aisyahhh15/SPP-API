@@ -36,3 +36,11 @@ Tariffs: `GET/POST /tariffs`; `GET/PUT/DELETE /tariffs/:id`; body includes `{sch
 Role values are `admin` (Bendahara) and `tu` (Tata Usaha). Student, billing, history, reports, and dashboard operations require authentication. Class/tariff administration, WhatsApp administration, settings, and user management require `admin`.
 `GET/PUT /settings` reads and updates allowlisted application profile values (`name`, `email`, `defaultPaymentMethod`) in `app_settings`.
 `GET/POST /users`, `PUT/DELETE /users/:id` are admin-only. Create body `{ "username":"petugas-tu","password":"<8+ characters>","displayName":"Petugas TU","role":"tu" }`. Passwords are stored as scrypt hashes. The API never returns password hashes. The active final admin and the currently authenticated account cannot be deleted/demoted.
+
+## Password reset
+
+`POST /auth/forgot-password` public `{ "email" }` -> 200 with the same message whether or not the email is registered. Only active `admin` (Bendahara) accounts receive a link. 503 when email is not configured; 429 after 10 requests per client per 15 minutes. Per account: one email per minute, three per 15 minutes.
+
+`POST /auth/reset-password` public `{ "token", "password" (8-1024) }` -> 200; 400 when the token is invalid, used or older than 15 minutes.
+
+`POST/PUT /users` accept an optional `email` (unique, `null` or `""` clears it). Apply migration 009 (`node scripts/apply-migration-009.js`) before running this code.

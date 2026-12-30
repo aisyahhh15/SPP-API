@@ -12,6 +12,7 @@ function createAccountsService(repository) {
         displayName: input.displayName,
         role: input.role,
         status: input.status || 'Aktif',
+        email: input.email ?? null,
         passwordHash,
       });
       return repository.findById(id);
@@ -32,8 +33,12 @@ function createAccountsService(repository) {
         displayName: input.displayName ?? current.displayName,
         role,
         status,
+        email: input.email === undefined ? current.email : input.email,
         passwordHash,
       });
+      // A changed password or email must kill reset links that were sent earlier.
+      const emailChanged = input.email !== undefined && input.email !== current.email;
+      if (passwordHash || emailChanged) await repository.revokeResetTokens(id);
       return repository.findById(id);
     },
 

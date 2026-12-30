@@ -49,6 +49,40 @@ function corsOrigins(nodeEnv) {
   return Object.freeze([...new Set(origins)]);
 }
 
+// Email settings are optional: a missing or invalid value disables password reset
+// instead of stopping the API, so login and payments keep working.
+function appPublicUrl(nodeEnv) {
+  const value = (process.env.APP_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.origin === value && (parsed.protocol === 'https:' || nodeEnv !== 'production')) return value;
+  } catch { /* reported below */ }
+  process.stderr.write('APP_PUBLIC_URL is invalid; password reset email is disabled\n');
+  return null;
+}
+
+function mailSettings(nodeEnv) {
+  const read = (name) => (process.env[name] || '').trim();
+  const from = read('MAIL_FROM');
+  const brevoApiKey = read('BREVO_API_KEY');
+  const host = read('SMTP_HOST');
+  if (!from || (!brevoApiKey && !host)) return null;
+  if (brevoApiKey) return Object.freeze({ from, brevoApiKey });
+  const port = Number(read('SMTP_PORT') || 587);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    process.stderr.write('SMTP_PORT is invalid; password reset email is disabled\n');
+    return null;
+  }
+  return Object.freeze({
+    from,
+    smtp: Object.freeze({
+      host, port, user: read('SMTP_USER'), password: process.env.SMTP_PASSWORD || '',
+      requireTls: nodeEnv === 'production',
+    }),
+  });
+}
+
 function loadConfig() {
   const nodeEnv = process.env.NODE_ENV || 'development';
   if (!['development', 'test', 'production'].includes(nodeEnv)) {
@@ -79,6 +113,8 @@ function loadConfig() {
       secret: jwtSecret,
       expiresInSeconds: boundedInteger('JWT_EXPIRES_IN_SECONDS', 3600, 60, 86400),
     }),
+    appPublicUrl: appPublicUrl(nodeEnv),
+    mail: mailSettings(nodeEnv),
     fonnte: Object.freeze({ apiToken: fonnteToken, webhookSecret: fonnteWebhookSecret }),
     database: Object.freeze({
       host: requiredString('DB_HOST'),

@@ -1,10 +1,11 @@
 const { fail, readObject, stringValue, enumValue, validateId } = require('./validation');
+const { normalizeEmail } = require('./email');
 
 const ACCOUNT_ROLES = ['admin', 'tu'];
 const ACCOUNT_STATUSES = ['Aktif', 'Nonaktif'];
 
 function accountInput(body, { partial = false } = {}) {
-  const allowed = ['username', 'password', 'displayName', 'role', 'status'];
+  const allowed = ['username', 'password', 'displayName', 'role', 'status', 'email'];
   readObject(body, allowed, partial ? [] : ['username', 'password', 'displayName', 'role']);
   const result = {};
   if (!partial || Object.hasOwn(body, 'username')) {
@@ -23,6 +24,13 @@ function accountInput(body, { partial = false } = {}) {
   }
   if (!partial || Object.hasOwn(body, 'role')) result.role = enumValue(body.role, 'role', ACCOUNT_ROLES);
   if (Object.hasOwn(body, 'status')) result.status = enumValue(body.status, 'status', ACCOUNT_STATUSES);
+  if (Object.hasOwn(body, 'email')) {
+    if (body.email === null || body.email === '') result.email = null;
+    else {
+      result.email = normalizeEmail(body.email);
+      if (!result.email) fail({ email: 'Format email tidak valid' });
+    }
+  }
   return result;
 }
 

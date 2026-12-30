@@ -1,11 +1,15 @@
 const { loadConfig } = require('./config/env');
 const { createDatabasePool } = require('./config/database');
 const { createApp } = require('./app');
+const { createMailer } = require('./services/mailer');
 
 async function start() {
   const config = loadConfig();
   const pool = createDatabasePool(config.database);
-  const app = createApp(pool, config.jwt, config.fonnte, config.corsOrigins);
+  const app = createApp(pool, config.jwt, config.fonnte, config.corsOrigins, {
+    mailer: createMailer(config.mail),
+    appUrl: config.appPublicUrl,
+  });
   const server = app.listen(config.port, '0.0.0.0', () => {
     process.stdout.write(`SPP API listening on port ${config.port}\n`);
   });
