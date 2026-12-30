@@ -30,7 +30,9 @@ function createPasswordResetService(repository, fonnteProvider, config = {}) {
           message: `Kode verifikasi pemulihan password SPP MA Darul Ihya: ${otp}. Berlaku 5 menit. Jangan berikan kode ini kepada siapa pun.`,
         });
       } catch (_error) {
-        // Keep the response generic to avoid account enumeration or leaking provider details.
+        // Do not leave an OTP usable when Fonnte did not accept the message.
+        await repository.invalidateLatestOtp(account.id);
+        throw new HttpError(503, 'Pengiriman kode OTP belum berhasil. Silakan coba kembali.');
       }
     },
 
