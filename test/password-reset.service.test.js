@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const { createPasswordResetService } = require('../src/services/password-reset.service');
 const { verifyPassword } = require('../src/utils/passwords');
 
-function makeHarness({ account = { id: 7, username: 'tu-demo', recovery_whatsapp: '6281234567890' }, recentRequests = 0 } = {}) {
-  const state = { sent: [], otpHash: null, ttl: null, consumed: null };
+function makeHarness({ account = { id: 7, username: 'tu-demo', recovery_whatsapp: '6281234567890' }, recentRequests = 0, providerFailure = false } = {}) {
+  const state = { sent: [], otpHash: null, ttl: null, consumed: null, invalidatedUserId: null };
   const repository = {
     async findRecoveryAccount(username) {
       return account && username === account.username ? account : null;
@@ -15,13 +15,20 @@ function makeHarness({ account = { id: 7, username: 'tu-demo', recovery_whatsapp
       state.ttl = ttl;
       state.userId = userId;
     },
+    async invalidateLatestOtp(userId) {
+      state.invalidatedUserId = userId;
+      state.otpHash = null;
+    },
     async verifyAndConsume(args) {
       state.consumed = args;
       return args.userId === state.userId && args.otpHash === state.otpHash;
     },
   };
   const provider = {
-    async sendMessage(payload) { state.sent.push(payload); },
+    async sendMessage(payload) {
+      if (providerFailure) throw new Error('Fonnte rejected the message');
+      state.sent.push(payload);
+    },
   };
   return {
     state,
@@ -60,5 +67,16 @@ test('requestOtp does not send a message when account has no recovery number', a
 test('requestOtp does not send when request rate limit is reached', async () => {
   const { service, state } = makeHarness({ recentRequests: 3 });
   await service.requestOtp('tu-demo');
+  assert.equal(state.sent.length, 0);
+});
+
+test('requestOtp reports delivery failure and invalidates the unused OTP', async () => {
+  const { service, state } = makeHarness({ providerFailure: true });
+  await assert.rejects(
+    service.requestOtp('tu-demo'),
+    (error) => error.status === 503 && /Pengiriman kode OTP belum berhasil/.test(error.message),
+  );
+  assert.equal(state.invalidatedUserId, 7);
+  assert.equal(state.otpHash, null);
   assert.equal(state.sent.length, 0);
 });
