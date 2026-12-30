@@ -39,31 +39,57 @@ async function migrate() {
     `);
     const recoveryUsername = process.env.RECOVERY_USERNAME?.trim();
     const recoveryWhatsapp = process.env.RECOVERY_WHATSAPP?.trim();
+    const recoveryNewUsername = process.env.RECOVERY_NEW_USERNAME?.trim();
     if (Boolean(recoveryUsername) !== Boolean(recoveryWhatsapp)) {
       throw new Error('RECOVERY_USERNAME dan RECOVERY_WHATSAPP harus diisi bersama');
+    }
+    if (recoveryNewUsername && !recoveryUsername) {
+      throw new Error('RECOVERY_NEW_USERNAME memerlukan RECOVERY_USERNAME');
     }
     if (recoveryUsername && recoveryWhatsapp) {
       if (!/^\+?[1-9]\d{8,14}$/.test(recoveryWhatsapp)) {
         throw new Error('RECOVERY_WHATSAPP tidak valid');
       }
-      const [users] = await pool.execute(
-        "SELECT id FROM users WHERE username = ? AND status = 'Aktif'",
-        [recoveryUsername],
-      );
-      if (users.length !== 1) {
-        throw new Error('Akun pemulihan tidak ditemukan atau tidak unik; tidak ada nomor yang diubah');
+      const connection = await pool.getConnection();
+      try {
+        await connection.beginTransaction();
+        const [users] = await connection.execute(
+          "SELECT id, username FROM users WHERE username = ? AND status = 'Aktif' FOR UPDATE",
+          [recoveryUsername],
+        );
+        if (users.length !== 1) {
+          throw new Error('Akun pemulihan tidak ditemukan atau tidak unik; tidak ada data yang diubah');
+        }
+        const userId = users[0].id;
+        if (recoveryNewUsername && recoveryNewUsername !== recoveryUsername) {
+          const [targetUsers] = await connection.execute(
+            'SELECT id FROM users WHERE username = ? LIMIT 1',
+            [recoveryNewUsername],
+          );
+          if (targetUsers.length) {
+            throw new Error('Username tujuan sudah digunakan; tidak ada data yang diubah');
+          }
+        }
+        await connection.execute(
+          'UPDATE users SET recovery_whatsapp = ?, username = ? WHERE id = ?',
+          [recoveryWhatsapp, recoveryNewUsername || recoveryUsername, userId],
+        );
+        const [verified] = await connection.execute(
+          'SELECT username, recovery_whatsapp FROM users WHERE id = ? LIMIT 1',
+          [userId],
+        );
+        if (verified[0]?.recovery_whatsapp !== recoveryWhatsapp
+          || verified[0]?.username !== (recoveryNewUsername || recoveryUsername)) {
+          throw new Error('Verifikasi username atau nomor pemulihan gagal');
+        }
+        await connection.commit();
+        process.stdout.write('Username dan nomor WhatsApp pemulihan berhasil diverifikasi.\n');
+      } catch (error) {
+        await connection.rollback();
+        throw error;
+      } finally {
+        connection.release();
       }
-      await pool.execute('UPDATE users SET recovery_whatsapp = ? WHERE id = ?',
-        [recoveryWhatsapp, users[0].id],
-      );
-      const [verified] = await pool.execute(
-        'SELECT recovery_whatsapp FROM users WHERE id = ? LIMIT 1',
-        [users[0].id],
-      );
-      if (verified[0]?.recovery_whatsapp !== recoveryWhatsapp) {
-        throw new Error('Verifikasi nomor pemulihan gagal');
-      }
-      process.stdout.write('Nomor pemulihan akun berhasil diverifikasi.\\n');
     }
     process.stdout.write('Migrasi pemulihan password WhatsApp selesai.\\n');
   } finally {
