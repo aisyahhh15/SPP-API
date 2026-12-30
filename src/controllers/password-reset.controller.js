@@ -8,12 +8,7 @@ function createPasswordResetController(service) {
       if (typeof username !== 'string' || username.trim().length < 1 || username.length > 80) {
         throw new HttpError(400, 'Username wajib diisi (maksimal 80 karakter)');
       }
-      try {
-        await service.requestOtp(username.trim());
-      } catch (error) {
-        if (error.status) throw error;
-        // Do not reveal whether an account exists or whether Fonnte accepted the message.
-      }
+      await service.requestOtp(username.trim());
       return successResponse(res, {
         message: 'Jika akun tersedia dan nomor pemulihan terdaftar, kode OTP akan dikirim melalui WhatsApp.',
         data: {},
