@@ -6,7 +6,7 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 function requiredString(name) {
   const value = process.env[name];
   if (typeof value !== 'string' || value.trim() === '') {
-    throw new Error(`Missing required environment variable: ${name}`);
+    throw new Error(\`Missing required environment variable: \${name}\`);
   }
   return value.trim();
 }
@@ -21,12 +21,12 @@ function databasePassword() {
 function boundedInteger(name, fallback, minimum, maximum) {
   const rawValue = process.env[name];
   if (rawValue === undefined || rawValue.trim() === '') return fallback;
-  if (!/^\\d+$/.test(rawValue.trim())) {
-    throw new Error(`${name} must be an integer between ${minimum} and ${maximum}`);
+  if (!/^\d+$/.test(rawValue.trim())) {
+    throw new Error(\`\${name} must be an integer between \${minimum} and \${maximum}\`);
   }
   const value = Number(rawValue);
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw new Error(`${name} must be an integer between ${minimum} and ${maximum}`);
+    throw new Error(\`\${name} must be an integer between \${minimum} and \${maximum}\`);
   }
   return value;
 }
@@ -47,11 +47,10 @@ function loadConfig() {
     throw new Error('PASSWORD_RESET_OTP_SECRET must contain at least 32 bytes');
   }
 
-  // Railway production currently uses FONNTE_TOKEN; retain support for the
-  // older FONNTE_API_TOKEN name without changing or exposing the stored token.
+  // Keep compatibility with the production Railway variable name.
   const rawFonnteToken = process.env.FONNTE_TOKEN || process.env.FONNTE_API_TOKEN;
   const fonnteToken = rawFonnteToken?.trim() || null;
-  if (fonnteToken && (fonnteToken.length > 1024 || /[\\r\\n\\u0000]/.test(fonnteToken))) {
+  if (fonnteToken && (fonnteToken.length > 1024 || /[\r\n\u0000]/.test(fonnteToken))) {
     throw new Error('FONNTE_TOKEN is invalid');
   }
 
