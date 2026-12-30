@@ -18,22 +18,22 @@ function createUsersRepository(pool) {
 
     async list() {
       const [rows] = await pool.execute(
-        'SELECT id, username, display_name AS displayName, role, status FROM users ORDER BY display_name, id',
+        'SELECT id, username, display_name AS displayName, role, status, email FROM users ORDER BY display_name, id',
       );
       return rows.map((row) => ({ ...row, id: String(row.id) }));
     },
 
     async findById(id, executor = pool) {
       const [rows] = await executor.execute(
-        'SELECT id, username, display_name AS displayName, role, status FROM users WHERE id = ? LIMIT 1', [id],
+        'SELECT id, username, display_name AS displayName, role, status, email FROM users WHERE id = ? LIMIT 1', [id],
       );
       return rows[0] ? { ...rows[0], id: String(rows[0].id) } : null;
     },
 
     async insert(account) {
       const [result] = await pool.execute(
-        'INSERT INTO users (username, password_hash, display_name, role, status) VALUES (?, ?, ?, ?, ?)',
-        [account.username, account.passwordHash, account.displayName, account.role, account.status],
+        'INSERT INTO users (username, password_hash, display_name, role, status, email) VALUES (?, ?, ?, ?, ?, ?)',
+        [account.username, account.passwordHash, account.displayName, account.role, account.status, account.email],
       );
       return String(result.insertId);
     },
@@ -41,15 +41,21 @@ function createUsersRepository(pool) {
     async update(id, account) {
       if (account.passwordHash) {
         await pool.execute(
-          'UPDATE users SET username = ?, display_name = ?, role = ?, status = ?, password_hash = ? WHERE id = ?',
-          [account.username, account.displayName, account.role, account.status, account.passwordHash, id],
+          'UPDATE users SET username = ?, display_name = ?, role = ?, status = ?, email = ?, password_hash = ? WHERE id = ?',
+          [account.username, account.displayName, account.role, account.status, account.email, account.passwordHash, id],
         );
       } else {
         await pool.execute(
-          'UPDATE users SET username = ?, display_name = ?, role = ?, status = ? WHERE id = ?',
-          [account.username, account.displayName, account.role, account.status, id],
+          'UPDATE users SET username = ?, display_name = ?, role = ?, status = ?, email = ? WHERE id = ?',
+          [account.username, account.displayName, account.role, account.status, account.email, id],
         );
       }
+    },
+
+    async revokeResetTokens(userId) {
+      await pool.execute(
+        'UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE user_id = ? AND used_at IS NULL', [userId],
+      );
     },
 
     async countActiveAdmins(excludingId = null) {
