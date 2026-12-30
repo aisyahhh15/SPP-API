@@ -2,9 +2,9 @@
 -- The existing production users table already has a role column.
 -- Review and back up the database before applying. This file is NOT executed automatically.
 ALTER TABLE users
-  ADD COLUMN recovery_whatsapp VARCHAR(30) NULL;
+  ADD COLUMN IF NOT EXISTS recovery_whatsapp VARCHAR(30) NULL;
 
-CREATE TABLE password_reset_otps (
+CREATE TABLE IF NOT EXISTS password_reset_otps (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id BIGINT UNSIGNED NOT NULL,
   otp_hash CHAR(64) NOT NULL,
