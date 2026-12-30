@@ -6,7 +6,7 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 function requiredString(name) {
   const value = process.env[name];
   if (typeof value !== 'string' || value.trim() === '') {
-    throw new Error(\`Missing required environment variable: \${name}\`);
+    throw new Error(`Missing required environment variable: ${name}`);
   }
   return value.trim();
 }
@@ -22,11 +22,11 @@ function boundedInteger(name, fallback, minimum, maximum) {
   const rawValue = process.env[name];
   if (rawValue === undefined || rawValue.trim() === '') return fallback;
   if (!/^\d+$/.test(rawValue.trim())) {
-    throw new Error(\`\${name} must be an integer between \${minimum} and \${maximum}\`);
+    throw new Error(`${name} must be an integer between ${minimum} and ${maximum}`);
   }
   const value = Number(rawValue);
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-    throw new Error(\`\${name} must be an integer between \${minimum} and \${maximum}\`);
+    throw new Error(`${name} must be an integer between ${minimum} and ${maximum}`);
   }
   return value;
 }
