@@ -24,10 +24,14 @@ function createPasswordResetService(repository, fonnteProvider, config = {}) {
 
       const otp = String(randomInt(100000, 1000000));
       await repository.createOtp(account.id, digest(otp), OTP_TTL_MINUTES);
-      await fonnteProvider.sendMessage({
-        target: account.recovery_whatsapp,
-        message: `Kode verifikasi pemulihan password SPP MA Darul Ihya: ${otp}. Berlaku 5 menit. Jangan berikan kode ini kepada siapa pun.`,
-      });
+      try {
+        await fonnteProvider.sendMessage({
+          target: account.recovery_whatsapp,
+          message: `Kode verifikasi pemulihan password SPP MA Darul Ihya: ${otp}. Berlaku 5 menit. Jangan berikan kode ini kepada siapa pun.`,
+        });
+      } catch (_error) {
+        // Keep the response generic to avoid account enumeration or leaking provider details.
+      }
     },
 
     async confirmOtp({ username, otp, newPassword }) {
