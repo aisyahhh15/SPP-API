@@ -44,6 +44,13 @@ function createPasswordResetRepository(pool) {
       }
     },
 
+    async invalidateLatestOtp(userId) {
+      await pool.execute(
+        'UPDATE password_reset_otps SET consumed_at = UTC_TIMESTAMP() WHERE user_id = ? AND consumed_at IS NULL ORDER BY id DESC LIMIT 1',
+        [userId],
+      );
+    },
+
     async verifyAndConsume({ userId, otpHash, newPasswordHash, hashPassword }) {
       const connection = await pool.getConnection();
       try {
