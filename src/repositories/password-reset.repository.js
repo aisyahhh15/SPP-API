@@ -1,3 +1,10 @@
+const { timingSafeEqual } = require('node:crypto');
+
+function hashesMatch(left, right) {
+  if (typeof left !== 'string' || typeof right !== 'string' || left.length !== 64 || right.length !== 64) return false;
+  return timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
+}
+
 function createPasswordResetRepository(pool) {
   return {
     async findRecoveryAccount(username) {
@@ -51,7 +58,7 @@ function createPasswordResetRepository(pool) {
           return false;
         }
 
-        if (otp.otp_hash !== otpHash) {
+        if (!hashesMatch(otp.otp_hash, otpHash)) {
           await connection.execute(
             'UPDATE password_reset_otps SET attempts = attempts + 1, consumed_at = IF(attempts + 1 >= 5, UTC_TIMESTAMP(), consumed_at) WHERE id = ?',
             [otp.id],
