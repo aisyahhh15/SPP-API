@@ -21,7 +21,7 @@ function databasePassword() {
 function boundedInteger(name, fallback, minimum, maximum) {
   const rawValue = process.env[name];
   if (rawValue === undefined || rawValue.trim() === '') return fallback;
-  if (!/^\d+$/.test(rawValue.trim())) {
+  if (!/^\\d+$/.test(rawValue.trim())) {
     throw new Error(`${name} must be an integer between ${minimum} and ${maximum}`);
   }
   const value = Number(rawValue);
@@ -47,10 +47,12 @@ function loadConfig() {
     throw new Error('PASSWORD_RESET_OTP_SECRET must contain at least 32 bytes');
   }
 
-  const rawFonnteToken = process.env.FONNTE_API_TOKEN;
+  // Railway production currently uses FONNTE_TOKEN; retain support for the
+  // older FONNTE_API_TOKEN name without changing or exposing the stored token.
+  const rawFonnteToken = process.env.FONNTE_TOKEN || process.env.FONNTE_API_TOKEN;
   const fonnteToken = rawFonnteToken?.trim() || null;
-  if (fonnteToken && (fonnteToken.length > 1024 || /[\r\n\u0000]/.test(fonnteToken))) {
-    throw new Error('FONNTE_API_TOKEN is invalid');
+  if (fonnteToken && (fonnteToken.length > 1024 || /[\\r\\n\\u0000]/.test(fonnteToken))) {
+    throw new Error('FONNTE_TOKEN is invalid');
   }
 
   return Object.freeze({
@@ -61,9 +63,7 @@ function loadConfig() {
       expiresInSeconds: boundedInteger('JWT_EXPIRES_IN_SECONDS', 3600, 60, 86400),
     }),
     fonnte: Object.freeze({ apiToken: fonnteToken }),
-    passwordReset: Object.freeze({
-      otpSecret,
-    }),
+    passwordReset: Object.freeze({ otpSecret }),
     database: Object.freeze({
       host: requiredString('DB_HOST'),
       port: boundedInteger('DB_PORT', 3306, 1, 65535),
