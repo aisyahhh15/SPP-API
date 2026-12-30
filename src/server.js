@@ -5,7 +5,7 @@ const { createApp } = require('./app');
 async function start() {
   const config = loadConfig();
   const pool = createDatabasePool(config.database);
-  const app = createApp(pool, config.jwt, config.fonnte, config.passwordReset);
+  const app = createApp(pool, config.jwt, config.fonnte, config.passwordReset, config.corsOrigins);
   const server = app.listen(config.port, () => {
     process.stdout.write(`SPP API listening on port ${config.port}\n`);
   });
