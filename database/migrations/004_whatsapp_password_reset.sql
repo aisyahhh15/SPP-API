@@ -1,7 +1,7 @@
 -- Additive migration for WhatsApp-based password recovery.
--- Review before applying. This file is NOT executed automatically.
+-- The existing production users table already has a role column.
+-- Review and back up the database before applying. This file is NOT executed automatically.
 ALTER TABLE users
-  ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'tu',
   ADD COLUMN recovery_whatsapp VARCHAR(30) NULL;
 
 CREATE TABLE password_reset_otps (
@@ -18,7 +18,4 @@ CREATE TABLE password_reset_otps (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- IMPORTANT:
--- Existing accounts receive role='tu'. After confirming the real Admin username,
--- promote only that account manually, for example:
--- UPDATE users SET role='admin' WHERE username='<CONFIRMED_ADMIN_USERNAME>';
+-- Do not change existing account roles as part of password recovery.
