@@ -37,6 +37,34 @@ async function migrate() {
           FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
+    const recoveryUsername = process.env.RECOVERY_USERNAME?.trim();
+    const recoveryWhatsapp = process.env.RECOVERY_WHATSAPP?.trim();
+    if (Boolean(recoveryUsername) !== Boolean(recoveryWhatsapp)) {
+      throw new Error('RECOVERY_USERNAME dan RECOVERY_WHATSAPP harus diisi bersama');
+    }
+    if (recoveryUsername && recoveryWhatsapp) {
+      if (!/^\+?[1-9]\d{8,14}$/.test(recoveryWhatsapp)) {
+        throw new Error('RECOVERY_WHATSAPP tidak valid');
+      }
+      const [users] = await pool.execute(
+        "SELECT id FROM users WHERE username = ? AND status = 'Aktif'",
+        [recoveryUsername],
+      );
+      if (users.length !== 1) {
+        throw new Error('Akun pemulihan tidak ditemukan atau tidak unik; tidak ada nomor yang diubah');
+      }
+      await pool.execute('UPDATE users SET recovery_whatsapp = ? WHERE id = ?',
+        [recoveryWhatsapp, users[0].id],
+      );
+      const [verified] = await pool.execute(
+        'SELECT recovery_whatsapp FROM users WHERE id = ? LIMIT 1',
+        [users[0].id],
+      );
+      if (verified[0]?.recovery_whatsapp !== recoveryWhatsapp) {
+        throw new Error('Verifikasi nomor pemulihan gagal');
+      }
+      process.stdout.write('Nomor pemulihan akun berhasil diverifikasi.\\n');
+    }
     process.stdout.write('Migrasi pemulihan password WhatsApp selesai.\\n');
   } finally {
     await pool.end();
