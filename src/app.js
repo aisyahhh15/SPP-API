@@ -3,7 +3,7 @@ const { createApiRouter } = require('./routes');
 const { notFound } = require('./middleware/not-found');
 const { errorHandler } = require('./middleware/error-handler');
 
-function createApp(pool, jwtConfig, fonnteConfig) {
+function createApp(pool, jwtConfig, fonnteConfig, passwordResetConfig) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
