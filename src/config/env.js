@@ -56,6 +56,7 @@ function loadConfig() {
 
   return Object.freeze({
     nodeEnv,
+    corsOrigins: Object.freeze((process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean)),
     port: boundedInteger('PORT', 3000, 1, 65535),
     jwt: Object.freeze({
       secret: jwtSecret,
