@@ -7,6 +7,7 @@ function publicUser(user) {
     id: Number(user.id),
     username: user.username,
     displayName: user.display_name,
+    role: user.role,
   };
 }
 
