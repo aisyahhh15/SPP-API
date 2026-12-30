@@ -42,6 +42,11 @@ function loadConfig() {
     throw new Error('JWT_SECRET must contain at least 32 bytes');
   }
 
+  const otpSecret = process.env.PASSWORD_RESET_OTP_SECRET?.trim() || null;
+  if (otpSecret && Buffer.byteLength(otpSecret, 'utf8') < 32) {
+    throw new Error('PASSWORD_RESET_OTP_SECRET must contain at least 32 bytes');
+  }
+
   const rawFonnteToken = process.env.FONNTE_API_TOKEN;
   const fonnteToken = rawFonnteToken?.trim() || null;
   if (fonnteToken && (fonnteToken.length > 1024 || /[\r\n\u0000]/.test(fonnteToken))) {
@@ -57,7 +62,7 @@ function loadConfig() {
     }),
     fonnte: Object.freeze({ apiToken: fonnteToken }),
     passwordReset: Object.freeze({
-      otpSecret: process.env.PASSWORD_RESET_OTP_SECRET?.trim() || null,
+      otpSecret,
     }),
     database: Object.freeze({
       host: requiredString('DB_HOST'),
