@@ -23,6 +23,12 @@ function renderMessage(template, context, { simulated }) {
     periode: `${MONTH_NAMES[Number(context.invoice.month) - 1]} ${Number(context.invoice.year)}`,
     nominal: rupiah(safeInteger(context.invoice.amount, 'invoice amount')),
     sisa: rupiah(safeInteger(context.invoice.balance, 'invoice balance')),
+    nama_siswa: context.student.name,
+    nis: context.student.nis || '-',
+    sisa_tagihan: rupiah(safeInteger(context.invoice.balance, 'invoice balance')),
+    tanggal: context.transaction?.date
+      ? new Date(context.transaction.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
+      : '-',
   };
   let body = template.body;
   for (const [key, value] of Object.entries(values)) {
@@ -64,15 +70,20 @@ function mapMessage(row) {
 }
 
 function createWhatsAppService(repository, provider, providerConfig = {}) {
-  async function loadContext({ templateId, studentId, invoiceId }, { realSend = false } = {}) {
-    const [template, student, invoice] = await Promise.all([
+  async function loadContext({ templateId, studentId, invoiceId, transactionId }, { realSend = false } = {}) {
+    const [template, student, invoice, transaction] = await Promise.all([
       repository.findTemplate(templateId),
       repository.findStudent(studentId),
       repository.findInvoice(invoiceId),
+      transactionId ? repository.findTransaction(transactionId) : Promise.resolve(null),
     ]);
     if (!template) throw new HttpError(404, 'Template WhatsApp tidak ditemukan');
     if (!student) throw new HttpError(404, 'Siswa tidak ditemukan');
     if (!invoice) throw new HttpError(404, 'Tagihan tidak ditemukan');
+    if (transactionId && !transaction) throw new HttpError(404, 'Transaksi pembayaran tidak ditemukan');
+    if (transaction && (transaction.invoiceId !== invoice.id || transaction.studentId !== student.id || transaction.status !== 'Berhasil')) {
+      throw new HttpError(400, 'Transaksi tidak sesuai dengan siswa atau tagihan yang dipilih');
+    }
     if (invoice.studentId !== student.id) {
       throw new HttpError(400, 'Tagihan tidak sesuai dengan siswa yang dipilih', {
         fieldErrors: { invoiceId: 'Tagihan bukan milik siswa ini' },
@@ -90,7 +101,7 @@ function createWhatsAppService(repository, provider, providerConfig = {}) {
         fieldErrors: { parentWhatsapp: 'Nomor harus menggunakan format internasional' },
       });
     }
-    return { template, student, invoice, target };
+    return { template, student, invoice, transaction, target };
   }
 
   return {
