@@ -66,7 +66,7 @@ function createWhatsAppRepository(pool) {
 
     async findStudent(id) {
       const [rows] = await pool.execute(
-        `SELECT id, name, parent_whatsapp AS parentWhatsapp, status
+        `SELECT id, name, nis, parent_whatsapp AS parentWhatsapp, status
          FROM students WHERE id = ? LIMIT 1`,
         [id],
       );
