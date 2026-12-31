@@ -14,14 +14,16 @@ function templateInput(body) {
 }
 
 function messageInput(body) {
-  readObject(body, ['templateId', 'studentId', 'invoiceId'], ['templateId', 'studentId', 'invoiceId']);
+  readObject(body, ['templateId', 'studentId', 'invoiceId', 'transactionId', 'confirmed'], ['templateId', 'studentId', 'invoiceId']);
   const templateId = stringValue(body.templateId, 'templateId', { maxLength: 64 });
   const studentId = stringValue(body.studentId, 'studentId', { maxLength: 64 });
   const invoiceId = stringValue(body.invoiceId, 'invoiceId', { maxLength: 64 });
-  for (const [field, value] of Object.entries({ templateId, studentId, invoiceId })) {
+  const transactionId = body.transactionId === undefined ? null : stringValue(body.transactionId, 'transactionId', { maxLength: 64 });
+  if (body.confirmed !== undefined && typeof body.confirmed !== 'boolean') fail({ confirmed: 'Harus berupa nilai boolean' });
+  for (const [field, value] of Object.entries({ templateId, studentId, invoiceId, ...(transactionId ? { transactionId } : {}) })) {
     if (!/^[A-Za-z0-9_-]+$/.test(value)) fail({ [field]: 'Format ID tidak valid' });
   }
-  return { templateId, studentId, invoiceId };
+  return { templateId, studentId, invoiceId, transactionId };
 }
 
 function pagination(query) {
