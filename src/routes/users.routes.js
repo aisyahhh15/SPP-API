@@ -72,9 +72,9 @@ function createUsersRouter(pool, requireAuth) {
     const userId = Number(req.params.id);
     if (!Number.isSafeInteger(userId) || userId < 1) throw new HttpError(400, 'ID pengguna tidak valid');
     if (userId === Number(req.authUser.id)) throw new HttpError(400, 'Akun yang sedang digunakan tidak dapat dihapus');
-    const [result] = await pool.execute("DELETE FROM users WHERE id = ? AND role = 'tu'", [userId]);
+    const [result] = await pool.execute("UPDATE users SET status = 'Nonaktif' WHERE id = ? AND role = 'tu' AND status = 'Aktif'", [userId]);
     if (!result.affectedRows) throw new HttpError(404, 'Akun Tata Usaha tidak ditemukan');
-    return successResponse(res, { message: 'Akun Tata Usaha berhasil dihapus', data: {} });
+    return successResponse(res, { message: 'Akun Tata Usaha berhasil dinonaktifkan', data: {} });
   });
 
   router.patch('/users/:id/recovery-whatsapp', requireAuth, async (req, res) => {
