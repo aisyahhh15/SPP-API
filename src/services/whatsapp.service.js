@@ -21,7 +21,7 @@ function renderMessage(template, context, { simulated }) {
   const values = {
     nama: context.student.name,
     periode: `${MONTH_NAMES[Number(context.invoice.month) - 1]} ${Number(context.invoice.year)}`,
-    nominal: rupiah(safeInteger(context.invoice.amount, 'invoice amount')),
+    nominal: rupiah(safeInteger(context.transaction?.amount ?? context.invoice.amount, 'payment amount')),
     sisa: rupiah(safeInteger(context.invoice.balance, 'invoice balance')),
     nama_siswa: context.student.name,
     nis: context.student.nis || '-',
