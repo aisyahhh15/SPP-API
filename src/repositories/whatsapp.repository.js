@@ -73,6 +73,16 @@ function createWhatsAppRepository(pool) {
       return rows[0] ?? null;
     },
 
+    async findTransaction(id) {
+      const [rows] = await pool.execute(
+        `SELECT id, invoice_id AS invoiceId, student_id AS studentId,
+                amount, transaction_date AS date, status
+         FROM transactions WHERE id = ? LIMIT 1`,
+        [id],
+      );
+      return rows[0] ?? null;
+    },
+
     async findInvoice(id) {
       const [rows] = await pool.execute(
         `SELECT i.id, i.student_id AS studentId, i.month, i.year,
